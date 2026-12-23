@@ -6,6 +6,10 @@
   <meta name="theme-color" content="#070205" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Nafis gullar" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/v2/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/v2/apple-touch-icon.png" />
   <title>Sen uchun, nafis gullar</title>
   <style>
     :root {
@@ -361,88 +365,168 @@
         ["sparklesB", "assets/v2/sparkles_b.jpg"],
       ];
 
-      // Gentle felt-piano Web Audio synthesizer (ON by default; auto-unlocks on first touch if browser suspends)
+      // Warm felt-piano Web Audio engine with soft room echo & continuous flowing melody
       let audioCtx = null;
+      let masterGain = null;
+      let delayNode = null;
       let soundEnabled = true;
-      const notes = [261.63, 329.63, 392.0, 493.88, 523.25, 440.0];
+      let melodyTimer = null;
+      let melodyStep = 0;
 
-      // Intro stage soundtrack cues (plays smoothly during drawing/blooming)
-      const introCues = [
-        { key: "mist", at: 0.08, freqs: [196.0, 293.66], gain: 0.028, dur: 2.8, played: false },
-        { key: "stems", at: 1.05, freqs: [220.0, 329.63], gain: 0.03, dur: 2.4, played: false },
-        { key: "f0", at: 2.55, freqs: [261.63, 329.63], gain: 0.036, dur: 2.2, played: false },
-        { key: "f1", at: 3.65, freqs: [293.66, 392.0], gain: 0.038, dur: 2.2, played: false },
-        { key: "f2", at: 4.55, freqs: [329.63, 493.88], gain: 0.04, dur: 2.5, played: false },
-        { key: "silk", at: 5.45, freqs: [587.33, 659.25], gain: 0.024, dur: 2.1, played: false },
-        { key: "sparkles", at: 6.55, freqs: [523.25, 659.25, 783.99], gain: 0.026, dur: 3.0, played: false },
+      // Poetic felt-piano arpeggio progression (Fmaj7 -> G6 -> Em7 -> Am7)
+      const melodyChords = [
+        // [bass, inner1, inner2, top, optional melody accent]
+        [174.61, 261.63, 329.63, 440.0, 523.25], // Fmaj7
+        [196.0, 293.66, 329.63, 493.88, 587.33], // G6
+        [164.81, 246.94, 293.66, 392.0, 493.88], // Em7
+        [220.0, 261.63, 329.63, 392.0, 523.25],  // Am7
       ];
-
-      function resetIntroCues() {
-        introCues.forEach((c) => { c.played = false; });
-      }
-
-      function processIntroCues(t) {
-        if (!soundEnabled || !audioCtx || audioCtx.state !== "running") return;
-        for (const cue of introCues) {
-          if (!cue.played && t >= cue.at) {
-            cue.played = true;
-            if (t - cue.at <= 0.65) {
-              cue.freqs.forEach((f, idx) => {
-                setTimeout(() => playChime(f, cue.gain, cue.dur), idx * 110);
-              });
-            }
-          }
-        }
-      }
+      const touchNotes = [329.63, 392.0, 493.88];
 
       function ensureAudio() {
         if (!audioCtx) {
           const AC = window.AudioContext || window.webkitAudioContext;
-          if (AC) audioCtx = new AC();
+          if (!AC) return;
+          audioCtx = new AC();
+
+          masterGain = audioCtx.createGain();
+          masterGain.gain.setValueAtTime(soundEnabled ? 0.92 : 0.0001, audioCtx.currentTime);
+
+          // Soft warm room echo (feedback delay + lowpass)
+          delayNode = audioCtx.createDelay(1.0);
+          delayNode.delayTime.setValueAtTime(0.44, audioCtx.currentTime);
+          const fbGain = audioCtx.createGain();
+          fbGain.gain.setValueAtTime(0.32, audioCtx.currentTime);
+          const damp = audioCtx.createBiquadFilter();
+          damp.type = "lowpass";
+          damp.frequency.setValueAtTime(920, audioCtx.currentTime);
+          const wetGain = audioCtx.createGain();
+          wetGain.gain.setValueAtTime(0.28, audioCtx.currentTime);
+
+          delayNode.connect(damp);
+          damp.connect(fbGain);
+          fbGain.connect(delayNode);
+          damp.connect(wetGain);
+          wetGain.connect(masterGain);
+
+          masterGain.connect(audioCtx.destination);
         }
-        if (audioCtx && audioCtx.state === "suspended") {
+        if (audioCtx.state === "suspended") {
           audioCtx.resume().catch(() => {});
+        }
+      }
+
+      function updateMasterGain() {
+        if (!audioCtx || !masterGain) return;
+        const now = audioCtx.currentTime;
+        masterGain.gain.cancelScheduledValues(now);
+        masterGain.gain.setTargetAtTime(soundEnabled && !paused ? 0.92 : 0.0001, now, 0.18);
+      }
+
+      function playChime(freq, gainLevel = 0.042, dur = 3.1, warmth = 1050) {
+        if (!soundEnabled || paused || !audioCtx || audioCtx.state !== "running" || !masterGain) return;
+        const now = audioCtx.currentTime;
+
+        const osc = audioCtx.createOscillator();
+        const overtone = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const filter = audioCtx.createBiquadFilter();
+
+        // Subtle felt-piano pitch warmth (gentle detune on overtone)
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, now);
+        overtone.type = "sine";
+        overtone.frequency.setValueAtTime(freq * 2.0, now);
+        overtone.detune.setValueAtTime(2.5, now);
+
+        const overGain = audioCtx.createGain();
+        overGain.gain.setValueAtTime(0.22, now);
+
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(warmth, now);
+        filter.frequency.exponentialRampToValueAtTime(260, now + dur);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(gainLevel, now + 0.055);
+        gain.gain.exponentialRampToValueAtTime(gainLevel * 0.42, now + 0.45);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+        osc.connect(filter);
+        overtone.connect(overGain);
+        overGain.connect(filter);
+        filter.connect(gain);
+        gain.connect(masterGain);
+        if (delayNode) gain.connect(delayNode);
+
+        osc.start(now);
+        overtone.start(now);
+        osc.stop(now + dur + 0.08);
+        overtone.stop(now + dur + 0.08);
+      }
+
+      function scheduleNextMelodyNote() {
+        if (melodyTimer) {
+          clearTimeout(melodyTimer);
+          melodyTimer = null;
+        }
+        if (paused) return;
+
+        const bar = Math.floor(melodyStep / 6) % melodyChords.length;
+        const beat = melodyStep % 6;
+        const chord = melodyChords[bar];
+
+        // Flowing felt-piano arpeggio pattern: bass -> inner1 -> inner2 -> top -> gentle echo/melody -> soft breathe
+        if (soundEnabled && audioCtx && audioCtx.state === "running") {
+          if (beat === 0) {
+            playChime(chord[0], 0.036, 4.4, 720);
+          } else if (beat === 1) {
+            playChime(chord[1], 0.026, 3.2, 920);
+          } else if (beat === 2) {
+            playChime(chord[2], 0.028, 3.2, 1020);
+          } else if (beat === 3) {
+            playChime(chord[3], 0.032, 3.6, 1180);
+          } else if (beat === 4) {
+            // Every second bar add the delicate high singing note
+            const phraseIdx = Math.floor(melodyStep / 6);
+            if (phraseIdx % 2 === 1) {
+              playChime(chord[4], 0.022, 3.5, 1320);
+            } else {
+              playChime(chord[2], 0.018, 2.8, 860);
+            }
+          } else {
+            // Soft passing return note
+            playChime(chord[1], 0.015, 2.6, 780);
+          }
+        }
+
+        melodyStep += 1;
+        // Subtle human rubato pacing (~660–860 ms per eighth-note drift)
+        const baseGap = beat === 5 ? 920 : 660;
+        const rubato = Math.sin(melodyStep * 0.7) * 55;
+        melodyTimer = setTimeout(scheduleNextMelodyNote, baseGap + rubato);
+      }
+
+      function startMelody(reset = false) {
+        if (reset) melodyStep = 0;
+        if (!melodyTimer && !paused) scheduleNextMelodyNote();
+      }
+
+      function stopMelody() {
+        if (melodyTimer) {
+          clearTimeout(melodyTimer);
+          melodyTimer = null;
         }
       }
 
       // Unlock AudioContext on the very first interaction anywhere on screen
       ["pointerdown", "touchstart", "keydown"].forEach((evtName) => {
         document.addEventListener(evtName, () => {
-          if (soundEnabled) ensureAudio();
+          if (soundEnabled && started) {
+            ensureAudio();
+            updateMasterGain();
+          }
         }, { passive: true });
       });
-
-      function playChime(freq, gainLevel = 0.05, dur = 2.6) {
-        if (!soundEnabled || !audioCtx || audioCtx.state !== "running") return;
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const overtone = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        const filter = audioCtx.createBiquadFilter();
-
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(freq, now);
-        overtone.type = "sine";
-        overtone.frequency.setValueAtTime(freq * 2.0, now);
-
-        filter.type = "lowpass";
-        filter.frequency.setValueAtTime(1100, now);
-        filter.frequency.exponentialRampToValueAtTime(320, now + dur);
-
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.exponentialRampToValueAtTime(gainLevel, now + 0.045);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-
-        osc.connect(filter);
-        overtone.connect(filter);
-        filter.connect(gain);
-        gain.connect(audioCtx.destination);
-
-        osc.start(now);
-        overtone.start(now);
-        osc.stop(now + dur + 0.05);
-        overtone.stop(now + dur + 0.05);
-      }
 
       function showToast(msg) {
         toast.textContent = msg;
@@ -490,11 +574,169 @@
       let pointerTargetY = 0;
       let pointerX = 0;
       let pointerY = 0;
+      let gyroTargetX = 0;
+      let gyroTargetY = 0;
+      let gyroBaseBeta = null;
+      let gyroBaseGamma = null;
+      let gyroAttached = false;
       const touchGlow = [0, 0, 0];
       let hudShown = false;
-      let nextNoteT = T_SPARK + 4.5;
-      let noteIdx = 0;
       let savedOnce = false;
+
+      // Ambient drifting rose-white dust motes
+      const dustMotes = Array.from({ length: 26 }, () => ({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: 0.9 + Math.random() * 1.9,
+        vy: 6 + Math.random() * 13,
+        swayAmp: 6 + Math.random() * 16,
+        swaySpd: 0.25 + Math.random() * 0.45,
+        phase: Math.random() * Math.PI * 2,
+        alpha: 0.12 + Math.random() * 0.28,
+        warm: Math.random() > 0.42,
+      }));
+
+      // Active flower tap ripples & radiating sparks
+      const ripples = [];
+      const burstSparks = [];
+
+      function spawnRipple(x, y) {
+        ripples.push({ x, y, age: 0, life: 1.2, maxR: 118 + Math.random() * 34 });
+        const count = 13;
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
+          const speed = 28 + Math.random() * 58;
+          burstSparks.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 8,
+            r: 1.0 + Math.random() * 1.8,
+            age: 0,
+            life: 0.95 + Math.random() * 0.75,
+          });
+        }
+      }
+
+      function drawDustMotes(t, dt, px, py) {
+        if (reduceMotion) return;
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        for (const m of dustMotes) {
+          m.y -= m.vy * dt;
+          if (m.y < -20) {
+            m.y = H + 20;
+            m.x = Math.random() * W;
+          }
+          const twinkle = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(t * 0.9 + m.phase));
+          const x = m.x + Math.sin(t * m.swaySpd + m.phase) * m.swayAmp + px * 0.55;
+          const y = m.y + py * 0.4;
+          const a = m.alpha * twinkle;
+          const grad = ctx.createRadialGradient(x, y, 0, x, y, m.r * 3.4);
+          if (m.warm) {
+            grad.addColorStop(0, `rgba(255, 224, 238, ${a})`);
+            grad.addColorStop(1, "rgba(255, 160, 200, 0)");
+          } else {
+            grad.addColorStop(0, `rgba(255, 246, 252, ${a * 0.9})`);
+            grad.addColorStop(1, "rgba(210, 190, 220, 0)");
+          }
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(x, y, m.r * 3.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawRipplesAndSparks(dt) {
+        if (!ripples.length && !burstSparks.length) return;
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          const rp = ripples[i];
+          rp.age += dt;
+          if (rp.age >= rp.life) {
+            ripples.splice(i, 1);
+            continue;
+          }
+          const p = rp.age / rp.life;
+          const eased = easeOutCubic(p);
+          const rad = 14 + eased * rp.maxR;
+          const a = Math.pow(1 - p, 1.8) * 0.45;
+          ctx.strokeStyle = `rgba(255, 210, 228, ${a})`;
+          ctx.lineWidth = Math.max(0.6, 2.2 * (1 - p));
+          ctx.beginPath();
+          ctx.arc(rp.x, rp.y, rad, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // Soft inner halo ring
+          if (p < 0.7) {
+            const rad2 = 6 + eased * rp.maxR * 0.62;
+            ctx.strokeStyle = `rgba(255, 240, 248, ${a * 0.5})`;
+            ctx.lineWidth = 1.0;
+            ctx.beginPath();
+            ctx.arc(rp.x, rp.y, rad2, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        }
+
+        for (let i = burstSparks.length - 1; i >= 0; i--) {
+          const sp = burstSparks[i];
+          sp.age += dt;
+          if (sp.age >= sp.life) {
+            burstSparks.splice(i, 1);
+            continue;
+          }
+          const drag = Math.pow(0.28, dt);
+          sp.vx *= drag;
+          sp.vy *= drag;
+          sp.x += sp.vx * dt;
+          sp.y += sp.vy * dt;
+          const p = sp.age / sp.life;
+          const a = Math.pow(1 - p, 1.5) * 0.85;
+          const g = ctx.createRadialGradient(sp.x, sp.y, 0, sp.x, sp.y, sp.r * 3.2);
+          g.addColorStop(0, `rgba(255, 246, 252, ${a})`);
+          g.addColorStop(0.5, `rgba(255, 190, 218, ${a * 0.45})`);
+          g.addColorStop(1, "rgba(0, 0, 0, 0)");
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y, sp.r * 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      // Mobile gyroscope 3D parallax (calibrated to user's initial phone tilt)
+      function attachGyro() {
+        if (gyroAttached || !("DeviceOrientationEvent" in window)) return;
+        gyroAttached = true;
+        window.addEventListener("deviceorientation", (e) => {
+          if (e.gamma == null || e.beta == null) return;
+          if (gyroBaseBeta === null || gyroBaseGamma === null) {
+            gyroBaseBeta = e.beta;
+            gyroBaseGamma = e.gamma;
+          }
+          const dg = Math.max(-22, Math.min(22, e.gamma - gyroBaseGamma));
+          const db = Math.max(-20, Math.min(20, e.beta - gyroBaseBeta));
+          gyroTargetX = dg / 22;
+          gyroTargetY = db / 20;
+        }, { passive: true });
+      }
+
+      function enableGyro() {
+        if (!("DeviceOrientationEvent" in window)) return;
+        if (typeof DeviceOrientationEvent.requestPermission === "function") {
+          DeviceOrientationEvent.requestPermission()
+            .then((state) => {
+              if (state === "granted") attachGyro();
+            })
+            .catch(() => {});
+        } else {
+          attachGyro();
+        }
+      }
 
       // Dewdrop coordinates near petal curves
       const dewSpots = [];
@@ -567,13 +809,15 @@
       }
 
       function renderLive(t, dt) {
-        // Gentle automatic evening breeze + touch/pointer micro-parallax
-        pointerX += (pointerTargetX - pointerX) * Math.min(1, dt * 3.2);
-        pointerY += (pointerTargetY - pointerY) * Math.min(1, dt * 3.2);
+        // Gentle automatic evening breeze + gyroscope + touch/pointer 3D micro-parallax
+        const targetX = Math.max(-1, Math.min(1, pointerTargetX + gyroTargetX * 0.95));
+        const targetY = Math.max(-1, Math.min(1, pointerTargetY + gyroTargetY * 0.95));
+        pointerX += (targetX - pointerX) * Math.min(1, dt * 3.4);
+        pointerY += (targetY - pointerY) * Math.min(1, dt * 3.4);
         const breezeX = reduceMotion ? 0 : Math.sin(t * 0.44) * 2.4 + Math.sin(t * 0.29 + 1.2) * 1.1;
         const breezeY = reduceMotion ? 0 : Math.sin(t * 0.33 + 0.7) * 1.2;
-        const px = breezeX + pointerX * 4.2;
-        const py = breezeY + pointerY * 3.2;
+        const px = breezeX + pointerX * 6.5;
+        const py = breezeY + pointerY * 4.8;
 
         ctx.save();
         ctx.globalCompositeOperation = "source-over";
@@ -635,11 +879,9 @@
 
         ctx.restore();
 
-        if (soundEnabled && t >= nextNoteT) {
-          playChime(notes[noteIdx % notes.length], 0.032, 3.2);
-          noteIdx += 1;
-          nextNoteT = t + 6.4 + (noteIdx % 3) * 1.5;
-        }
+        // 8. Soft floating rose-white dust motes & flower tap ripples/sparks
+        drawDustMotes(t, dt, px, py);
+        drawRipplesAndSparks(dt);
       }
 
       function renderIntro(t) {
@@ -703,8 +945,8 @@
         if (!paused) {
           animT += dt;
           if (animT < T_SPARK) {
-            processIntroCues(animT);
             renderIntro(animT);
+            drawDustMotes(animT, dt, 0, 0);
           } else {
             if (!hudShown) {
               hudShown = true;
@@ -722,44 +964,74 @@
         hudShown = false;
         hud.classList.remove("visible");
         animT = 0;
-        resetIntroCues();
-        if (soundEnabled) ensureAudio();
-        nextNoteT = T_SPARK + 4.5;
+        ripples.length = 0;
+        burstSparks.length = 0;
+        gyroBaseBeta = null;
+        gyroBaseGamma = null;
+        if (soundEnabled) {
+          ensureAudio();
+          updateMasterGain();
+        }
+        startMelody(true);
         lastFrame = performance.now();
       }
 
-      function exportPNG(silent = false) {
+      // Lazy-load crisp 1080x1920 wallpaper image for PNG download
+      let wallpaperImg = null;
+      function loadWallpaper() {
+        if (wallpaperImg) return Promise.resolve(wallpaperImg);
+        return new Promise((resolve, reject) => {
+          const im = new Image();
+          im.decoding = "async";
+          im.onload = () => {
+            wallpaperImg = im;
+            resolve(im);
+          };
+          im.onerror = reject;
+          im.src = "assets/v2/wallpaper.jpg";
+        });
+      }
+
+      async function exportPNG(silent = false) {
         try {
-          // Render a crisp centered snapshot without parallax drift
+          if (!silent) showToast("1080×1920 PNG tayyorlanmoqda...");
           const snap = document.createElement("canvas");
-          snap.width = W;
-          snap.height = H;
+          snap.width = 1080;
+          snap.height = 1920;
           const sc = snap.getContext("2d");
           sc.fillStyle = "#040103";
-          sc.fillRect(0, 0, W, H);
-          sc.drawImage(imgs.mist, 0, 0, W, H);
-          sc.drawImage(imgs.bouquet, 0, 0, W, H);
-          sc.globalCompositeOperation = "lighter";
-          sc.drawImage(imgs.frontSilk, 0, 0, W, H);
-          sc.drawImage(imgs.sparklesA, 0, 0, W, H);
-          sc.drawImage(imgs.sparklesB, 0, 0, W, H);
-          sc.globalCompositeOperation = "source-over";
+          sc.fillRect(0, 0, 1080, 1920);
+
+          try {
+            const wp = await loadWallpaper();
+            sc.drawImage(wp, 0, 0, 1080, 1920);
+          } catch {
+            // Fallback to live layered composite scaled cleanly
+            sc.drawImage(imgs.mist, 0, 0, 1080, 1920);
+            sc.drawImage(imgs.bouquet, 0, 0, 1080, 1920);
+            sc.globalCompositeOperation = "lighter";
+            sc.drawImage(imgs.frontSilk, 0, 0, 1080, 1920);
+            sc.drawImage(imgs.sparklesA, 0, 0, 1080, 1920);
+            sc.drawImage(imgs.sparklesB, 0, 0, 1080, 1920);
+            sc.globalCompositeOperation = "source-over";
+          }
+
           sc.fillStyle = "rgba(246, 232, 238, 0.92)";
+          sc.font = "30px Consolas, Menlo, monospace";
+          sc.fillText("Sen uchun, nafis gullar", 56, 1920 - 88);
+          sc.fillStyle = "rgba(186, 158, 172, 0.78)";
           sc.font = "22px Consolas, Menlo, monospace";
-          sc.fillText("Sen uchun, nafis gullar", 36, H - 56);
-          sc.fillStyle = "rgba(186, 158, 172, 0.8)";
-          sc.font = "16px Consolas, Menlo, monospace";
-          sc.fillText("bloom 100%   glow 100%   letters 63,754", 36, H - 28);
+          sc.fillText("bloom 100%   glow 100%   letters 63,754", 56, 1920 - 50);
 
           const url = snap.toDataURL("image/png");
           const a = document.createElement("a");
           a.href = url;
-          a.download = "luminous_peonies.png";
+          a.download = "luminous_peonies_1080x1920.png";
           document.body.appendChild(a);
           a.click();
           a.remove();
           savedOnce = true;
-          if (!silent) showToast("PNG rasm saqlandi");
+          if (!silent) showToast("1080×1920 PNG saqlandi");
         } catch (err) {
           if (!silent) showToast("Saqlashda xatolik yuz berdi");
         }
@@ -783,6 +1055,8 @@
         const rect = canvas.getBoundingClientRect();
         const mx = (e.clientX - rect.left) / Math.max(1, rect.width);
         const my = (e.clientY - rect.top) / Math.max(1, rect.height);
+        const cx = mx * W;
+        const cy = my * H;
         let best = -1;
         let bestD = 9;
         flowers.forEach((f, idx) => {
@@ -794,9 +1068,14 @@
             best = idx;
           }
         });
-        if (best >= 0 && animT >= T_SPARK) {
-          touchGlow[best] = 1;
-          if (soundEnabled) playChime(notes[best], 0.055, 2.4);
+        if (animT >= T_SPARK) {
+          spawnRipple(cx, cy);
+          if (best >= 0) {
+            touchGlow[best] = 1;
+            if (soundEnabled) playChime(touchNotes[best % touchNotes.length], 0.048, 2.8, 1280);
+          } else if (soundEnabled) {
+            playChime(523.25, 0.025, 2.2, 1150);
+          }
         }
       }, { passive: true });
 
@@ -805,8 +1084,9 @@
         ensureAudio();
         soundEnabled = !soundEnabled;
         btnSound.classList.toggle("muted", !soundEnabled);
+        updateMasterGain();
         if (soundEnabled) {
-          playChime(notes[0], 0.045, 2.2);
+          playChime(touchNotes[0], 0.036, 2.2, 1100);
           showToast("Ovoz yoqildi");
         } else {
           showToast("Ovoz o'chirildi");
@@ -816,6 +1096,8 @@
       btnClose.addEventListener("click", () => {
         if (!savedOnce) exportPNG(true);
         paused = true;
+        stopMelody();
+        updateMasterGain();
         closedOverlay.classList.add("open");
       });
       btnReopen.addEventListener("click", replay);
@@ -824,13 +1106,14 @@
         if (started) return;
         started = true;
         if (soundEnabled) ensureAudio();
+        enableGyro();
         loader.classList.add("hidden");
         paused = false;
         hudShown = false;
         hud.classList.remove("visible");
         animT = reduceMotion ? T_SPARK + 0.1 : 0;
-        resetIntroCues();
-        nextNoteT = T_SPARK + 4.5;
+        updateMasterGain();
+        startMelody(true);
         lastFrame = performance.now();
         requestAnimationFrame(tick);
       }
