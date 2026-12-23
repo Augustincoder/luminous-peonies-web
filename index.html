@@ -383,6 +383,35 @@
       ];
       const touchNotes = [329.63, 392.0, 493.88];
 
+      // Intro stage soundtrack cues (plays synced with each drawing/blooming step)
+      const introCues = [
+        { key: "mist", at: 0.08, freqs: [196.0, 293.66], gain: 0.028, dur: 2.8, played: false },
+        { key: "stems", at: 1.05, freqs: [220.0, 329.63], gain: 0.03, dur: 2.4, played: false },
+        { key: "f0", at: 2.55, freqs: [261.63, 329.63], gain: 0.036, dur: 2.2, played: false },
+        { key: "f1", at: 3.65, freqs: [293.66, 392.0], gain: 0.038, dur: 2.2, played: false },
+        { key: "f2", at: 4.55, freqs: [329.63, 493.88], gain: 0.04, dur: 2.5, played: false },
+        { key: "silk", at: 5.45, freqs: [587.33, 659.25], gain: 0.024, dur: 2.1, played: false },
+        { key: "sparkles", at: 6.55, freqs: [523.25, 659.25, 783.99], gain: 0.026, dur: 3.0, played: false },
+      ];
+
+      function resetIntroCues() {
+        introCues.forEach((c) => { c.played = false; });
+      }
+
+      function processIntroCues(t) {
+        if (!soundEnabled || paused || !audioCtx || audioCtx.state !== "running") return;
+        for (const cue of introCues) {
+          if (!cue.played && t >= cue.at) {
+            cue.played = true;
+            if (t - cue.at <= 0.65) {
+              cue.freqs.forEach((f, idx) => {
+                setTimeout(() => playChime(f, cue.gain, cue.dur, 1080), idx * 110);
+              });
+            }
+          }
+        }
+      }
+
       function ensureAudio() {
         if (!audioCtx) {
           const AC = window.AudioContext || window.webkitAudioContext;
@@ -945,12 +974,17 @@
         if (!paused) {
           animT += dt;
           if (animT < T_SPARK) {
+            processIntroCues(animT);
             renderIntro(animT);
             drawDustMotes(animT, dt, 0, 0);
           } else {
             if (!hudShown) {
               hudShown = true;
               hud.classList.add("visible");
+              // Start continuous felt-piano melody gently after the bouquet finishes blooming
+              setTimeout(() => {
+                if (!paused && hudShown) startMelody(true);
+              }, 900);
             }
             renderLive(animT, dt);
           }
@@ -960,10 +994,12 @@
 
       function replay() {
         closedOverlay.classList.remove("open");
+        stopMelody();
         paused = false;
         hudShown = false;
         hud.classList.remove("visible");
         animT = 0;
+        resetIntroCues();
         ripples.length = 0;
         burstSparks.length = 0;
         gyroBaseBeta = null;
@@ -972,7 +1008,6 @@
           ensureAudio();
           updateMasterGain();
         }
-        startMelody(true);
         lastFrame = performance.now();
       }
 
@@ -1105,6 +1140,7 @@
       function startExperience() {
         if (started) return;
         started = true;
+        stopMelody();
         if (soundEnabled) ensureAudio();
         enableGyro();
         loader.classList.add("hidden");
@@ -1112,8 +1148,8 @@
         hudShown = false;
         hud.classList.remove("visible");
         animT = reduceMotion ? T_SPARK + 0.1 : 0;
+        resetIntroCues();
         updateMasterGain();
-        startMelody(true);
         lastFrame = performance.now();
         requestAnimationFrame(tick);
       }
