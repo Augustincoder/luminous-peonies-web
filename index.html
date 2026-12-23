@@ -101,6 +101,27 @@
       color: rgba(238, 214, 224, 0.78);
     }
 
+    .start-btn {
+      margin-top: 8px;
+      padding: 12px 26px;
+      height: 46px;
+      font-size: 13px;
+      letter-spacing: 0.05em;
+      border-color: rgba(255, 204, 222, 0.72);
+      background: rgba(44, 14, 30, 0.68);
+      box-shadow: 0 0 28px rgba(255, 130, 180, 0.18);
+      opacity: 0;
+      transform: translateY(6px);
+      pointer-events: none;
+      transition: opacity 0.45s ease, transform 0.45s ease, background 0.18s ease, border-color 0.18s ease;
+    }
+
+    .start-btn.ready {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
     @keyframes pulse {
       0%, 100% { transform: scale(0.8); opacity: 0.45; }
       50% { transform: scale(1.25); opacity: 1; }
@@ -268,7 +289,10 @@
 
   <div class="loader" id="loader">
     <div class="loader-dot"></div>
-    <div class="loader-text">Rasm ochilmoqda...</div>
+    <div class="loader-text" id="loaderText">Rasm ochilmoqda...</div>
+    <button class="btn start-btn" id="btnStart" type="button">
+      <span>&#9834;</span><span>Ochish</span>
+    </button>
   </div>
 
   <div class="hud" id="hud">
@@ -301,6 +325,8 @@
       const canvas = document.getElementById("scene");
       const ctx = canvas.getContext("2d");
       const loader = document.getElementById("loader");
+      const loaderText = document.getElementById("loaderText");
+      const btnStart = document.getElementById("btnStart");
       const hud = document.getElementById("hud");
       const toast = document.getElementById("toast");
       const closedOverlay = document.getElementById("closedOverlay");
@@ -458,7 +484,8 @@
 
       let animT = reduceMotion ? T_SPARK + 0.1 : 0;
       let lastFrame = performance.now();
-      let paused = false;
+      let started = false;
+      let paused = true;
       let pointerTargetX = 0;
       let pointerTargetY = 0;
       let pointerX = 0;
@@ -793,6 +820,23 @@
       });
       btnReopen.addEventListener("click", replay);
 
+      function startExperience() {
+        if (started) return;
+        started = true;
+        if (soundEnabled) ensureAudio();
+        loader.classList.add("hidden");
+        paused = false;
+        hudShown = false;
+        hud.classList.remove("visible");
+        animT = reduceMotion ? T_SPARK + 0.1 : 0;
+        resetIntroCues();
+        nextNoteT = T_SPARK + 4.5;
+        lastFrame = performance.now();
+        requestAnimationFrame(tick);
+      }
+
+      btnStart.addEventListener("click", startExperience);
+
       // Start loading meta & image layers
       Promise.all([
         fetch("assets/meta.json").then((r) => (r.ok ? r.json() : null)).then((m) => {
@@ -801,12 +845,10 @@
         ...imgList.map(([k, s]) => loadImage(k, s)),
       ]).then(() => {
         buildDewSpots();
-        ensureAudio();
-        loader.classList.add("hidden");
-        lastFrame = performance.now();
-        requestAnimationFrame(tick);
+        loaderText.textContent = "Sen uchun, nafis gullar";
+        btnStart.classList.add("ready");
       }).catch(() => {
-        loader.querySelector(".loader-text").textContent = "Yuklashda xatolik. Sahifani yangilang.";
+        loaderText.textContent = "Yuklashda xatolik. Sahifani yangilang.";
       });
     })();
   </script>
