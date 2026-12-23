@@ -1,0 +1,774 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#070205" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Sen uchun, nafis gullar</title>
+  <style>
+    :root {
+      --bg: #050104;
+      --plum: #16060f;
+      --rose: rgba(255, 204, 222, 0.92);
+      --rose-soft: rgba(255, 190, 214, 0.55);
+      --glass: rgba(30, 10, 22, 0.58);
+      --glass-hover: rgba(54, 18, 38, 0.78);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-top: env(safe-area-inset-top, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse at 50% 38%, #1c0813 0%, #090207 52%, #020002 100%);
+      color: #f6e8ee;
+      font-family: ui-monospace, "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    .stage-wrap {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    canvas#scene {
+      display: block;
+      width: 100%;
+      height: 100%;
+      max-width: min(100vw, calc(100dvh * 9 / 16));
+      max-height: min(100dvh, calc(100vw * 16 / 9));
+      aspect-ratio: 9 / 16;
+      object-fit: contain;
+      cursor: pointer;
+    }
+
+    @media (min-width: 600px) {
+      canvas#scene {
+        border-radius: 14px;
+        box-shadow: 0 24px 80px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 196, 220, 0.08);
+      }
+    }
+
+    .loader {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: var(--bg);
+      z-index: 20;
+      transition: opacity 0.6s ease, visibility 0.6s ease;
+    }
+
+    .loader.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .loader-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: #ffbfd5;
+      box-shadow: 0 0 22px rgba(255, 160, 200, 0.85);
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+
+    .loader-text {
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      color: rgba(238, 214, 224, 0.78);
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(0.8); opacity: 0.45; }
+      50% { transform: scale(1.25); opacity: 1; }
+    }
+
+    .hud {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: calc(18px + var(--safe-bottom));
+      width: min(100vw, calc(100dvh * 9 / 16));
+      padding: 0 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      pointer-events: none;
+      z-index: 10;
+      opacity: 0;
+      transition: opacity 0.7s ease;
+    }
+
+    .hud.visible {
+      opacity: 1;
+    }
+
+    .caption {
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85);
+      line-height: 1.4;
+    }
+
+    .caption-title {
+      font-size: clamp(14px, 3.8vw, 17px);
+      color: rgba(246, 232, 238, 0.94);
+      letter-spacing: 0.02em;
+    }
+
+    .caption-meta {
+      margin-top: 2px;
+      font-size: clamp(11px, 3vw, 12.5px);
+      color: rgba(198, 168, 182, 0.78);
+      letter-spacing: 0.03em;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--rose-soft);
+      background: var(--glass);
+      color: var(--rose);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      min-width: 44px;
+      height: 44px;
+      padding: 0 14px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font: inherit;
+      font-size: 12px;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.94);
+    }
+
+    .btn:hover,
+    .btn:focus-visible {
+      background: var(--glass-hover);
+      border-color: rgba(255, 224, 236, 0.9);
+      outline: none;
+    }
+
+    .btn-icon {
+      width: 44px;
+      padding: 0;
+      font-size: 18px;
+      line-height: 1;
+    }
+
+    .btn-close {
+      border-color: rgba(255, 204, 222, 0.78);
+      font-size: 21px;
+    }
+
+    .btn.muted {
+      opacity: 0.6;
+    }
+
+    .closed-overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 24px;
+      text-align: center;
+      background: radial-gradient(ellipse at 50% 42%, rgba(34, 10, 24, 0.96), rgba(4, 1, 3, 0.99));
+      z-index: 30;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+
+    .closed-overlay.open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .closed-title {
+      font-size: 17px;
+      color: rgba(250, 232, 240, 0.95);
+    }
+
+    .closed-sub {
+      font-size: 13px;
+      color: rgba(206, 174, 188, 0.8);
+      max-width: 280px;
+      line-height: 1.5;
+    }
+
+    .toast {
+      position: fixed;
+      top: calc(16px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: rgba(34, 12, 24, 0.85);
+      border: 1px solid rgba(255, 204, 222, 0.45);
+      color: #fdeaf1;
+      font-size: 12px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease, transform 0.28s ease;
+      z-index: 40;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="stage-wrap">
+    <canvas id="scene" width="720" height="1280" aria-label="Sen uchun, nafis gullar animatsiyasi"></canvas>
+  </div>
+
+  <div class="loader" id="loader">
+    <div class="loader-dot"></div>
+    <div class="loader-text">Rasm ochilmoqda...</div>
+  </div>
+
+  <div class="hud" id="hud">
+    <div class="caption">
+      <div class="caption-title">Sen uchun, nafis gullar</div>
+      <div class="caption-meta">bloom 100% &nbsp;&nbsp; glow 100% &nbsp;&nbsp; letters 63,754</div>
+    </div>
+    <div class="controls">
+      <button class="btn btn-icon" id="btnReplay" type="button" aria-label="Qayta ko'rish" title="Qayta ko'rish">&#8635;</button>
+      <button class="btn btn-icon muted" id="btnSound" type="button" aria-label="Ovozni yoqish yoki o'chirish" title="Ovoz">&#9834;</button>
+      <button class="btn" id="btnSave" type="button" aria-label="PNG rasm sifatida saqlash">
+        <span>&#8595;</span><span>PNG</span>
+      </button>
+      <button class="btn btn-icon btn-close" id="btnClose" type="button" aria-label="Yopish va saqlash" title="Yopish">&#215;</button>
+    </div>
+  </div>
+
+  <div class="closed-overlay" id="closedOverlay">
+    <div class="closed-title">Sen uchun, nafis gullar</div>
+    <div class="closed-sub" id="closedSub">Rasm PNG sifatida saqlandi. Istalgan payt qayta ochishingiz mumkin.</div>
+    <button class="btn" id="btnReopen" type="button">Qayta ochish</button>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      const W = 720;
+      const H = 1280;
+      const canvas = document.getElementById("scene");
+      const ctx = canvas.getContext("2d");
+      const loader = document.getElementById("loader");
+      const hud = document.getElementById("hud");
+      const toast = document.getElementById("toast");
+      const closedOverlay = document.getElementById("closedOverlay");
+      const btnReplay = document.getElementById("btnReplay");
+      const btnSound = document.getElementById("btnSound");
+      const btnSave = document.getElementById("btnSave");
+      const btnClose = document.getElementById("btnClose");
+      const btnReopen = document.getElementById("btnReopen");
+
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      // Exact normalized flower bounds exported from luminous_peonies.py
+      let flowers = [
+        { cx: 0.6726, cy: 0.2481, r: 0.3782 },
+        { cx: 0.2838, cy: 0.4572, r: 0.3473 },
+        { cx: 0.7215, cy: 0.6327, r: 0.3974 },
+      ];
+
+      // Offscreen buffers for soft radial bloom masking & PNG export
+      const maskCanvas = document.createElement("canvas");
+      maskCanvas.width = W;
+      maskCanvas.height = H;
+      const maskCtx = maskCanvas.getContext("2d");
+
+      const imgs = {};
+      const imgList = [
+        ["mist", "assets/mist.jpg"],
+        ["base", "assets/base.jpg"],
+        ["bouquet", "assets/bouquet.jpg"],
+        ["frontSilk", "assets/front_silk.jpg"],
+        ["sparklesA", "assets/sparkles_a.jpg"],
+        ["sparklesB", "assets/sparkles_b.jpg"],
+      ];
+
+      // Gentle felt-piano Web Audio synthesizer (unlocked on user tap)
+      let audioCtx = null;
+      let soundEnabled = false;
+      const notes = [261.63, 329.63, 392.0, 493.88, 523.25, 440.0];
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+      }
+
+      function playChime(freq, gainLevel = 0.05, dur = 2.6) {
+        if (!soundEnabled || !audioCtx || audioCtx.state !== "running") return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const overtone = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const filter = audioCtx.createBiquadFilter();
+
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, now);
+        overtone.type = "sine";
+        overtone.frequency.setValueAtTime(freq * 2.0, now);
+
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(1100, now);
+        filter.frequency.exponentialRampToValueAtTime(320, now + dur);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(gainLevel, now + 0.045);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+        osc.connect(filter);
+        overtone.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        osc.start(now);
+        overtone.start(now);
+        osc.stop(now + dur + 0.05);
+        overtone.stop(now + dur + 0.05);
+      }
+
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add("show");
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => toast.classList.remove("show"), 2200);
+      }
+
+      function easeOutCubic(x) {
+        const t = Math.max(0, Math.min(1, x));
+        return 1 - Math.pow(1 - t, 3);
+      }
+
+      function clamp01(x) {
+        return Math.max(0, Math.min(1, x));
+      }
+
+      function loadImage(key, src) {
+        return new Promise((resolve, reject) => {
+          const im = new Image();
+          im.decoding = "async";
+          im.onload = () => {
+            imgs[key] = im;
+            resolve();
+          };
+          im.onerror = reject;
+          im.src = src;
+        });
+      }
+
+      // Animation timeline (seconds)
+      const T_MIST = 1.1;
+      const T_BASE = 2.9;
+      const T_F0 = 3.85;
+      const T_F1 = 4.75;
+      const T_F2 = 5.65;
+      const T_SILK = 6.75;
+      const T_SPARK = 7.6;
+
+      let animT = reduceMotion ? T_SPARK + 0.1 : 0;
+      let lastFrame = performance.now();
+      let paused = false;
+      let pointerTargetX = 0;
+      let pointerTargetY = 0;
+      let pointerX = 0;
+      let pointerY = 0;
+      const touchGlow = [0, 0, 0];
+      let hudShown = false;
+      let nextNoteT = T_SPARK + 4.5;
+      let noteIdx = 0;
+      let savedOnce = false;
+
+      // Dewdrop coordinates near petal curves
+      const dewSpots = [];
+      function buildDewSpots() {
+        dewSpots.length = 0;
+        const angles = [-0.65, 0.52, -0.35, 0.78, -1.05, 0.28];
+        flowers.forEach((f, i) => {
+          const a1 = angles[i % angles.length];
+          const a2 = angles[(i + 3) % angles.length];
+          dewSpots.push({ x: (f.cx + Math.cos(a1) * f.r * 0.42) * W, y: (f.cy + Math.sin(a1) * f.r * 0.42) * H });
+          dewSpots.push({ x: (f.cx + Math.cos(a2) * f.r * 0.31) * W, y: (f.cy + Math.sin(a2) * f.r * 0.31) * H });
+        });
+      }
+
+      function drawRadialGlow(cx, cy, r, alpha, rCol = 255, gCol = 186, bCol = 212) {
+        if (alpha <= 0.004) return;
+        const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+        g.addColorStop(0, `rgba(${rCol}, ${gCol}, ${bCol}, ${alpha})`);
+        g.addColorStop(0.55, `rgba(${rCol}, ${gCol}, ${bCol}, ${alpha * 0.32})`);
+        g.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function drawDewdrop(x, y, alpha) {
+        if (alpha <= 0.01) return;
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        drawRadialGlow(x, y, 22, alpha * 0.85, 255, 240, 248);
+        ctx.strokeStyle = `rgba(255, 246, 252, ${alpha * 0.78})`;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(x - 14, y);
+        ctx.lineTo(x + 14, y);
+        ctx.moveTo(x, y - 14);
+        ctx.lineTo(x, y + 14);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawBloomBouquet(p0, p1, p2) {
+        maskCtx.clearRect(0, 0, W, H);
+        maskCtx.globalCompositeOperation = "source-over";
+
+        const reveals = [
+          { f: flowers[0], p: p0 },
+          { f: flowers[1], p: p1 },
+          { f: flowers[2], p: p2 },
+        ];
+        reveals.forEach(({ f, p }) => {
+          if (p <= 0) return;
+          const cx = f.cx * W;
+          const cy = f.cy * H;
+          const rad = f.r * W * (0.15 + 1.05 * easeOutCubic(p));
+          const g = maskCtx.createRadialGradient(cx, cy, rad * 0.12, cx, cy, rad);
+          g.addColorStop(0, "rgba(255,255,255,1)");
+          g.addColorStop(0.68, "rgba(255,255,255,0.92)");
+          g.addColorStop(1, "rgba(255,255,255,0)");
+          maskCtx.fillStyle = g;
+          maskCtx.beginPath();
+          maskCtx.arc(cx, cy, rad, 0, Math.PI * 2);
+          maskCtx.fill();
+        });
+
+        maskCtx.globalCompositeOperation = "source-in";
+        maskCtx.drawImage(imgs.bouquet, 0, 0, W, H);
+        ctx.drawImage(maskCanvas, 0, 0);
+      }
+
+      function renderLive(t, dt) {
+        // Gentle automatic evening breeze + touch/pointer micro-parallax
+        pointerX += (pointerTargetX - pointerX) * Math.min(1, dt * 3.2);
+        pointerY += (pointerTargetY - pointerY) * Math.min(1, dt * 3.2);
+        const breezeX = reduceMotion ? 0 : Math.sin(t * 0.44) * 3.4 + Math.sin(t * 0.29 + 1.2) * 1.6;
+        const breezeY = reduceMotion ? 0 : Math.sin(t * 0.33 + 0.7) * 1.5;
+        const px = breezeX + pointerX * 6.5;
+        const py = breezeY + pointerY * 4.5;
+
+        ctx.save();
+        ctx.globalCompositeOperation = "source-over";
+        ctx.fillStyle = "#040103";
+        ctx.fillRect(0, 0, W, H);
+
+        // 1. Mist depth (0.30x)
+        ctx.globalAlpha = 1;
+        ctx.drawImage(imgs.mist, px * 0.3, py * 0.3, W, H);
+
+        // 2. Full bouquet depth (1.0x)
+        ctx.drawImage(imgs.bouquet, px, py, W, H);
+
+        // 3. Alternating heart warmth + tap ripple
+        ctx.globalCompositeOperation = "lighter";
+        flowers.forEach((f, idx) => {
+          touchGlow[idx] = Math.max(0, touchGlow[idx] - dt * 0.65);
+          const wave = reduceMotion ? 0.3 : 0.5 + 0.5 * Math.sin(t * 0.78 + idx * 2.15);
+          const a = wave * 0.09 + Math.pow(touchGlow[idx], 1.5) * 0.28;
+          drawRadialGlow(f.cx * W + px, f.cy * H + py, f.r * W * 0.72, a, 255, 166, 198);
+        });
+
+        // 4. Luminous front silk threads (1.38x)
+        ctx.globalAlpha = 0.96;
+        ctx.drawImage(imgs.frontSilk, px * 1.38, py * 1.38, W, H);
+
+        // 5. Diagonal moonlight silk sheen sweep (every 20s)
+        if (!reduceMotion) {
+          const cycle = (t % 20) / 20;
+          const sx = -W * 0.5 + cycle * (W * 2.0);
+          const env = Math.sin(Math.PI * cycle);
+          const grad = ctx.createLinearGradient(sx - 180, 0, sx + 180, H * 0.65);
+          grad.addColorStop(0, "rgba(0,0,0,0)");
+          grad.addColorStop(0.5, `rgba(255, 212, 232, ${0.065 * env})`);
+          grad.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, W, H);
+        }
+
+        // 6. Twinkling sparkles out of phase (1.42x)
+        const twA = reduceMotion ? 0.75 : 0.42 + 0.58 * (0.5 + 0.5 * Math.sin(t * 1.05));
+        const twB = reduceMotion ? 0.65 : 0.42 + 0.58 * (0.5 + 0.5 * Math.sin(t * 0.84 + 2.2));
+        ctx.globalAlpha = twA;
+        ctx.drawImage(imgs.sparklesA, px * 1.42, py * 1.42, W, H);
+        ctx.globalAlpha = twB;
+        ctx.drawImage(imgs.sparklesB, px * 1.42, py * 1.42, W, H);
+
+        // 7. Solitary pearl dewdrop glint every ~9.5s
+        if (!reduceMotion && dewSpots.length) {
+          const period = 9.5;
+          const phase = (t - T_SPARK) % period;
+          if (phase >= 0 && phase <= 2.3) {
+            const idx = Math.floor((t - T_SPARK) / period) % dewSpots.length;
+            const dp = Math.pow(Math.sin(Math.PI * (phase / 2.3)), 1.6);
+            const sp = dewSpots[idx];
+            drawDewdrop(sp.x + px, sp.y + py, dp * 0.85);
+          }
+        }
+
+        ctx.restore();
+
+        if (soundEnabled && t >= nextNoteT) {
+          playChime(notes[noteIdx % notes.length], 0.032, 3.2);
+          noteIdx += 1;
+          nextNoteT = t + 6.4 + (noteIdx % 3) * 1.5;
+        }
+      }
+
+      function renderIntro(t) {
+        ctx.save();
+        ctx.globalCompositeOperation = "source-over";
+        ctx.fillStyle = "#040103";
+        ctx.fillRect(0, 0, W, H);
+
+        // Mist
+        const mistP = easeOutCubic(t / T_MIST);
+        ctx.globalAlpha = mistP;
+        ctx.drawImage(imgs.mist, 0, 0, W, H);
+
+        // Stems + leaves + back silk rising from bottom
+        if (t > T_MIST * 0.55) {
+          const baseP = easeOutCubic((t - T_MIST * 0.55) / (T_BASE - T_MIST * 0.55));
+          const cutY = H * (1 - baseP * 1.05);
+          ctx.save();
+          ctx.globalAlpha = 1;
+          ctx.beginPath();
+          ctx.rect(0, cutY, W, H - cutY + 4);
+          ctx.clip();
+          ctx.drawImage(imgs.base, 0, 0, W, H);
+          ctx.restore();
+        }
+
+        // Three peonies blooming inside-out
+        const p0 = clamp01((t - T_BASE * 0.82) / (T_F0 - T_BASE * 0.82));
+        const p1 = clamp01((t - T_F0 * 0.94) / (T_F1 - T_F0 * 0.94));
+        const p2 = clamp01((t - T_F1 * 0.95) / (T_F2 - T_F1 * 0.95));
+        if (p0 > 0 || p1 > 0 || p2 > 0) {
+          ctx.globalAlpha = 1;
+          ctx.globalCompositeOperation = "source-over";
+          drawBloomBouquet(p0, p1, p2);
+        }
+
+        // Front silk threads
+        if (t > T_F2 * 0.92) {
+          const silkP = easeOutCubic((t - T_F2 * 0.92) / (T_SILK - T_F2 * 0.92));
+          ctx.globalCompositeOperation = "lighter";
+          ctx.globalAlpha = silkP * 0.96;
+          ctx.drawImage(imgs.frontSilk, 0, 0, W, H);
+        }
+
+        // Sparkles
+        if (t > T_SILK * 0.96) {
+          const spP = easeOutCubic((t - T_SILK * 0.96) / (T_SPARK - T_SILK * 0.96));
+          ctx.globalCompositeOperation = "lighter";
+          ctx.globalAlpha = spP * 0.85;
+          ctx.drawImage(imgs.sparklesA, 0, 0, W, H);
+          ctx.drawImage(imgs.sparklesB, 0, 0, W, H);
+        }
+
+        ctx.restore();
+      }
+
+      function tick(now) {
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastFrame) / 1000));
+        lastFrame = now;
+
+        if (!paused) {
+          animT += dt;
+          if (animT < T_SPARK) {
+            renderIntro(animT);
+          } else {
+            if (!hudShown) {
+              hudShown = true;
+              hud.classList.add("visible");
+            }
+            renderLive(animT, dt);
+          }
+        }
+        requestAnimationFrame(tick);
+      }
+
+      function replay() {
+        closedOverlay.classList.remove("open");
+        paused = false;
+        hudShown = false;
+        hud.classList.remove("visible");
+        animT = 0;
+        nextNoteT = T_SPARK + 4.5;
+        lastFrame = performance.now();
+      }
+
+      function exportPNG(silent = false) {
+        try {
+          // Render a crisp centered snapshot without parallax drift
+          const snap = document.createElement("canvas");
+          snap.width = W;
+          snap.height = H;
+          const sc = snap.getContext("2d");
+          sc.fillStyle = "#040103";
+          sc.fillRect(0, 0, W, H);
+          sc.drawImage(imgs.mist, 0, 0, W, H);
+          sc.drawImage(imgs.bouquet, 0, 0, W, H);
+          sc.globalCompositeOperation = "lighter";
+          sc.drawImage(imgs.frontSilk, 0, 0, W, H);
+          sc.drawImage(imgs.sparklesA, 0, 0, W, H);
+          sc.drawImage(imgs.sparklesB, 0, 0, W, H);
+          sc.globalCompositeOperation = "source-over";
+          sc.fillStyle = "rgba(246, 232, 238, 0.92)";
+          sc.font = "22px Consolas, Menlo, monospace";
+          sc.fillText("Sen uchun, nafis gullar", 36, H - 56);
+          sc.fillStyle = "rgba(186, 158, 172, 0.8)";
+          sc.font = "16px Consolas, Menlo, monospace";
+          sc.fillText("bloom 100%   glow 100%   letters 63,754", 36, H - 28);
+
+          const url = snap.toDataURL("image/png");
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "luminous_peonies.png";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          savedOnce = true;
+          if (!silent) showToast("PNG rasm saqlandi");
+        } catch (err) {
+          if (!silent) showToast("Saqlashda xatolik yuz berdi");
+        }
+      }
+
+      // Pointer & touch interactions
+      function updatePointer(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const nx = ((clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
+        const ny = ((clientY - rect.top) / Math.max(1, rect.height)) * 2 - 1;
+        pointerTargetX = Math.max(-1, Math.min(1, nx));
+        pointerTargetY = Math.max(-1, Math.min(1, ny));
+      }
+
+      canvas.addEventListener("pointermove", (e) => {
+        updatePointer(e.clientX, e.clientY);
+      }, { passive: true });
+
+      canvas.addEventListener("pointerdown", (e) => {
+        ensureAudio();
+        const rect = canvas.getBoundingClientRect();
+        const mx = (e.clientX - rect.left) / Math.max(1, rect.width);
+        const my = (e.clientY - rect.top) / Math.max(1, rect.height);
+        let best = -1;
+        let bestD = 9;
+        flowers.forEach((f, idx) => {
+          const dx = mx - f.cx;
+          const dy = (my - f.cy) * (H / W);
+          const d = Math.hypot(dx, dy);
+          if (d <= f.r * 0.9 && d < bestD) {
+            bestD = d;
+            best = idx;
+          }
+        });
+        if (best >= 0 && animT >= T_SPARK) {
+          touchGlow[best] = 1;
+          if (soundEnabled) playChime(notes[best], 0.055, 2.4);
+        }
+      }, { passive: true });
+
+      btnReplay.addEventListener("click", replay);
+      btnSound.addEventListener("click", () => {
+        ensureAudio();
+        soundEnabled = !soundEnabled;
+        btnSound.classList.toggle("muted", !soundEnabled);
+        if (soundEnabled) {
+          playChime(notes[0], 0.045, 2.2);
+          showToast("Ovoz yoqildi");
+        } else {
+          showToast("Ovoz o'chirildi");
+        }
+      });
+      btnSave.addEventListener("click", () => exportPNG(false));
+      btnClose.addEventListener("click", () => {
+        if (!savedOnce) exportPNG(true);
+        paused = true;
+        closedOverlay.classList.add("open");
+      });
+      btnReopen.addEventListener("click", replay);
+
+      // Start loading meta & image layers
+      Promise.all([
+        fetch("assets/meta.json").then((r) => (r.ok ? r.json() : null)).then((m) => {
+          if (m && Array.isArray(m.flowers) && m.flowers.length === 3) flowers = m.flowers;
+        }).catch(() => {}),
+        ...imgList.map(([k, s]) => loadImage(k, s)),
+      ]).then(() => {
+        buildDewSpots();
+        loader.classList.add("hidden");
+        lastFrame = performance.now();
+        requestAnimationFrame(tick);
+      }).catch(() => {
+        loader.querySelector(".loader-text").textContent = "Yuklashda xatolik. Sahifani yangilang.";
+      });
+    })();
+  </script>
+</body>
+</html>
