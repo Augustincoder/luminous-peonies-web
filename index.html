@@ -278,7 +278,7 @@
     </div>
     <div class="controls">
       <button class="btn btn-icon" id="btnReplay" type="button" aria-label="Qayta ko'rish" title="Qayta ko'rish">&#8635;</button>
-      <button class="btn btn-icon muted" id="btnSound" type="button" aria-label="Ovozni yoqish yoki o'chirish" title="Ovoz">&#9834;</button>
+      <button class="btn btn-icon" id="btnSound" type="button" aria-label="Ovozni yoqish yoki o'chirish" title="Ovoz">&#9834;</button>
       <button class="btn" id="btnSave" type="button" aria-label="PNG rasm sifatida saqlash">
         <span>&#8595;</span><span>PNG</span>
       </button>
@@ -335,10 +335,39 @@
         ["sparklesB", "assets/sparkles_b.jpg"],
       ];
 
-      // Gentle felt-piano Web Audio synthesizer (unlocked on user tap)
+      // Gentle felt-piano Web Audio synthesizer (ON by default; auto-unlocks on first touch if browser suspends)
       let audioCtx = null;
-      let soundEnabled = false;
+      let soundEnabled = true;
       const notes = [261.63, 329.63, 392.0, 493.88, 523.25, 440.0];
+
+      // Intro stage soundtrack cues (plays smoothly during drawing/blooming)
+      const introCues = [
+        { key: "mist", at: 0.08, freqs: [196.0, 293.66], gain: 0.028, dur: 2.8, played: false },
+        { key: "stems", at: 1.05, freqs: [220.0, 329.63], gain: 0.03, dur: 2.4, played: false },
+        { key: "f0", at: 2.55, freqs: [261.63, 329.63], gain: 0.036, dur: 2.2, played: false },
+        { key: "f1", at: 3.65, freqs: [293.66, 392.0], gain: 0.038, dur: 2.2, played: false },
+        { key: "f2", at: 4.55, freqs: [329.63, 493.88], gain: 0.04, dur: 2.5, played: false },
+        { key: "silk", at: 5.45, freqs: [587.33, 659.25], gain: 0.024, dur: 2.1, played: false },
+        { key: "sparkles", at: 6.55, freqs: [523.25, 659.25, 783.99], gain: 0.026, dur: 3.0, played: false },
+      ];
+
+      function resetIntroCues() {
+        introCues.forEach((c) => { c.played = false; });
+      }
+
+      function processIntroCues(t) {
+        if (!soundEnabled || !audioCtx || audioCtx.state !== "running") return;
+        for (const cue of introCues) {
+          if (!cue.played && t >= cue.at) {
+            cue.played = true;
+            if (t - cue.at <= 0.65) {
+              cue.freqs.forEach((f, idx) => {
+                setTimeout(() => playChime(f, cue.gain, cue.dur), idx * 110);
+              });
+            }
+          }
+        }
+      }
 
       function ensureAudio() {
         if (!audioCtx) {
@@ -349,6 +378,13 @@
           audioCtx.resume().catch(() => {});
         }
       }
+
+      // Unlock AudioContext on the very first interaction anywhere on screen
+      ["pointerdown", "touchstart", "keydown"].forEach((evtName) => {
+        document.addEventListener(evtName, () => {
+          if (soundEnabled) ensureAudio();
+        }, { passive: true });
+      });
 
       function playChime(freq, gainLevel = 0.05, dur = 2.6) {
         if (!soundEnabled || !audioCtx || audioCtx.state !== "running") return;
@@ -640,6 +676,7 @@
         if (!paused) {
           animT += dt;
           if (animT < T_SPARK) {
+            processIntroCues(animT);
             renderIntro(animT);
           } else {
             if (!hudShown) {
@@ -658,6 +695,8 @@
         hudShown = false;
         hud.classList.remove("visible");
         animT = 0;
+        resetIntroCues();
+        if (soundEnabled) ensureAudio();
         nextNoteT = T_SPARK + 4.5;
         lastFrame = performance.now();
       }
@@ -762,6 +801,7 @@
         ...imgList.map(([k, s]) => loadImage(k, s)),
       ]).then(() => {
         buildDewSpots();
+        ensureAudio();
         loader.classList.add("hidden");
         lastFrame = performance.now();
         requestAnimationFrame(tick);
