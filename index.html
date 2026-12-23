@@ -338,11 +338,11 @@
 
       const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-      // Exact normalized flower bounds exported from luminous_peonies.py
+      // Exact normalized flower bounds exported from luminous_peonies.py (v2 centered framing)
       let flowers = [
-        { cx: 0.6726, cy: 0.2481, r: 0.3782 },
-        { cx: 0.2838, cy: 0.4572, r: 0.3473 },
-        { cx: 0.7215, cy: 0.6327, r: 0.3974 },
+        { cx: 0.6264, cy: 0.265, r: 0.2954 },
+        { cx: 0.3226, cy: 0.4283, r: 0.2713 },
+        { cx: 0.6646, cy: 0.5654, r: 0.3105 },
       ];
 
       // Offscreen buffers for soft radial bloom masking & PNG export
@@ -353,12 +353,12 @@
 
       const imgs = {};
       const imgList = [
-        ["mist", "assets/mist.jpg"],
-        ["base", "assets/base.jpg"],
-        ["bouquet", "assets/bouquet.jpg"],
-        ["frontSilk", "assets/front_silk.jpg"],
-        ["sparklesA", "assets/sparkles_a.jpg"],
-        ["sparklesB", "assets/sparkles_b.jpg"],
+        ["mist", "assets/v2/mist.jpg"],
+        ["base", "assets/v2/base.jpg"],
+        ["bouquet", "assets/v2/bouquet.jpg"],
+        ["frontSilk", "assets/v2/front_silk.jpg"],
+        ["sparklesA", "assets/v2/sparkles_a.jpg"],
+        ["sparklesB", "assets/v2/sparkles_b.jpg"],
       ];
 
       // Gentle felt-piano Web Audio synthesizer (ON by default; auto-unlocks on first touch if browser suspends)
@@ -570,10 +570,10 @@
         // Gentle automatic evening breeze + touch/pointer micro-parallax
         pointerX += (pointerTargetX - pointerX) * Math.min(1, dt * 3.2);
         pointerY += (pointerTargetY - pointerY) * Math.min(1, dt * 3.2);
-        const breezeX = reduceMotion ? 0 : Math.sin(t * 0.44) * 3.4 + Math.sin(t * 0.29 + 1.2) * 1.6;
-        const breezeY = reduceMotion ? 0 : Math.sin(t * 0.33 + 0.7) * 1.5;
-        const px = breezeX + pointerX * 6.5;
-        const py = breezeY + pointerY * 4.5;
+        const breezeX = reduceMotion ? 0 : Math.sin(t * 0.44) * 2.4 + Math.sin(t * 0.29 + 1.2) * 1.1;
+        const breezeY = reduceMotion ? 0 : Math.sin(t * 0.33 + 0.7) * 1.2;
+        const px = breezeX + pointerX * 4.2;
+        const py = breezeY + pointerY * 3.2;
 
         ctx.save();
         ctx.globalCompositeOperation = "source-over";
@@ -839,7 +839,7 @@
 
       // Start loading meta & image layers
       Promise.all([
-        fetch("assets/meta.json").then((r) => (r.ok ? r.json() : null)).then((m) => {
+        fetch("assets/v2/meta.json").then((r) => (r.ok ? r.json() : null)).then((m) => {
           if (m && Array.isArray(m.flowers) && m.flowers.length === 3) flowers = m.flowers;
         }).catch(() => {}),
         ...imgList.map(([k, s]) => loadImage(k, s)),
