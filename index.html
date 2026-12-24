@@ -1,16 +1,20 @@
 <!doctype html>
-<html lang="uz">
+<html lang="tr">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
   <meta name="theme-color" content="#070205" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Nafis gullar" />
+  <meta name="apple-mobile-web-app-title" content="Aslıgül" />
+  <meta property="og:title" content="Senin için, Aslıgül" />
+  <meta property="og:description" content="Aslıgül için hazırlanmış zarif şakayıklar — canlı animasyon ve yumuşak felt-piano melodisi." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="https://luminous-peonies.vercel.app/assets/v3/asligul_wallpaper_hd.jpg" />
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="assets/v2/icon-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="assets/v2/apple-touch-icon.png" />
-  <title>Sen uchun, nafis gullar</title>
+  <title>Senin için, Aslıgül</title>
   <style>
     :root {
       --bg: #050104;
@@ -105,6 +109,13 @@
       color: rgba(238, 214, 224, 0.78);
     }
 
+    .loader-sub {
+      font-size: 11.5px;
+      letter-spacing: 0.04em;
+      color: rgba(202, 168, 184, 0.72);
+      margin-top: -6px;
+    }
+
     .start-btn {
       margin-top: 8px;
       padding: 12px 26px;
@@ -173,7 +184,8 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 10px;
+      flex-wrap: nowrap;
+      gap: 8px;
       pointer-events: auto;
     }
 
@@ -184,18 +196,19 @@
       color: var(--rose);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
-      min-width: 44px;
-      height: 44px;
-      padding: 0 14px;
+      min-width: 42px;
+      height: 42px;
+      padding: 0 12px;
       border-radius: 999px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 5px;
       font: inherit;
-      font-size: 12px;
+      font-size: 11.5px;
       letter-spacing: 0.02em;
       cursor: pointer;
+      white-space: nowrap;
       transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
     }
 
@@ -211,9 +224,9 @@
     }
 
     .btn-icon {
-      width: 44px;
+      width: 42px;
       padding: 0;
-      font-size: 18px;
+      font-size: 17px;
       line-height: 1;
     }
 
@@ -288,36 +301,40 @@
 </head>
 <body>
   <div class="stage-wrap">
-    <canvas id="scene" width="720" height="1280" aria-label="Sen uchun, nafis gullar animatsiyasi"></canvas>
+    <canvas id="scene" width="720" height="1280" aria-label="Aslıgül için, zarif şakayıklar animasyonu"></canvas>
   </div>
 
   <div class="loader" id="loader">
     <div class="loader-dot"></div>
-    <div class="loader-text" id="loaderText">Rasm ochilmoqda...</div>
+    <div class="loader-text" id="loaderText">Çiçekler hazırlanıyor...</div>
+    <div class="loader-sub" id="loaderSub" style="opacity:0;transition:opacity 0.5s ease;">Bu zarif şakayıklar sana</div>
     <button class="btn start-btn" id="btnStart" type="button">
-      <span>&#9834;</span><span>Ochish</span>
+      <span>&#9834;</span><span>Aç</span>
     </button>
   </div>
 
   <div class="hud" id="hud">
     <div class="caption">
-      <div class="caption-title">Sen uchun, nafis gullar</div>
-      <div class="caption-meta">bloom 100% &nbsp;&nbsp; glow 100% &nbsp;&nbsp; letters 63,754</div>
+      <div class="caption-title">Senin için, Aslıgül</div>
+      <div class="caption-meta">zarif şakayıklar &nbsp;&bull;&nbsp; bloom 100% &nbsp;&nbsp; glow 100%</div>
     </div>
     <div class="controls">
-      <button class="btn btn-icon" id="btnReplay" type="button" aria-label="Qayta ko'rish" title="Qayta ko'rish">&#8635;</button>
-      <button class="btn btn-icon" id="btnSound" type="button" aria-label="Ovozni yoqish yoki o'chirish" title="Ovoz">&#9834;</button>
-      <button class="btn" id="btnSave" type="button" aria-label="PNG rasm sifatida saqlash">
+      <button class="btn btn-icon" id="btnReplay" type="button" aria-label="Tekrar izle" title="Tekrar izle">&#8635;</button>
+      <button class="btn btn-icon" id="btnSound" type="button" aria-label="Sesi aç veya kapat" title="Ses">&#9834;</button>
+      <button class="btn" id="btnSave" type="button" aria-label="Yüksek kaliteli PNG indir" title="HD PNG (1080×1920)">
         <span>&#8595;</span><span>PNG</span>
       </button>
-      <button class="btn btn-icon btn-close" id="btnClose" type="button" aria-label="Yopish va saqlash" title="Yopish">&#215;</button>
+      <button class="btn" id="btnVideo" type="button" aria-label="Story videosu indir" title="Story Video (MP4)">
+        <span>&#8595;</span><span>Story</span>
+      </button>
+      <button class="btn btn-icon btn-close" id="btnClose" type="button" aria-label="Kapat ve kaydet" title="Kapat">&#215;</button>
     </div>
   </div>
 
   <div class="closed-overlay" id="closedOverlay">
-    <div class="closed-title">Sen uchun, nafis gullar</div>
-    <div class="closed-sub" id="closedSub">Rasm PNG sifatida saqlandi. Istalgan payt qayta ochishingiz mumkin.</div>
-    <button class="btn" id="btnReopen" type="button">Qayta ochish</button>
+    <div class="closed-title">Senin için, Aslıgül</div>
+    <div class="closed-sub" id="closedSub">Resim yüksek kalitede kaydedildi. İstediğin zaman tekrar açabilirsin.</div>
+    <button class="btn" id="btnReopen" type="button">Tekrar aç</button>
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -330,6 +347,7 @@
       const ctx = canvas.getContext("2d");
       const loader = document.getElementById("loader");
       const loaderText = document.getElementById("loaderText");
+      const loaderSub = document.getElementById("loaderSub");
       const btnStart = document.getElementById("btnStart");
       const hud = document.getElementById("hud");
       const toast = document.getElementById("toast");
@@ -337,6 +355,7 @@
       const btnReplay = document.getElementById("btnReplay");
       const btnSound = document.getElementById("btnSound");
       const btnSave = document.getElementById("btnSave");
+      const btnVideo = document.getElementById("btnVideo");
       const btnClose = document.getElementById("btnClose");
       const btnReopen = document.getElementById("btnReopen");
 
@@ -1011,64 +1030,76 @@
         lastFrame = performance.now();
       }
 
-      // Lazy-load crisp 1080x1920 wallpaper image for PNG download
-      let wallpaperImg = null;
-      function loadWallpaper() {
-        if (wallpaperImg) return Promise.resolve(wallpaperImg);
-        return new Promise((resolve, reject) => {
-          const im = new Image();
-          im.decoding = "async";
-          im.onload = () => {
-            wallpaperImg = im;
-            resolve(im);
-          };
-          im.onerror = reject;
-          im.src = "assets/v2/wallpaper.jpg";
-        });
+      // Download true lossless 1080x1920 SUPERSAMPLE=2 HD PNG prepared specifically for Aslıgül
+      function triggerDownload(url, filename) {
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
       }
 
       async function exportPNG(silent = false) {
         try {
-          if (!silent) showToast("1080×1920 PNG tayyorlanmoqda...");
-          const snap = document.createElement("canvas");
-          snap.width = 1080;
-          snap.height = 1920;
-          const sc = snap.getContext("2d");
-          sc.fillStyle = "#040103";
-          sc.fillRect(0, 0, 1080, 1920);
-
+          if (!silent) showToast("HD PNG indiriliyor...");
+          const res = await fetch("assets/v3/asligul_wallpaper_hd.png");
+          if (!res.ok) throw new Error("HD PNG fetch failed");
+          const blob = await res.blob();
+          const url = URL.createObjectURL(blob);
+          triggerDownload(url, "Asligul_HD_Wallpaper.png");
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+          savedOnce = true;
+          if (!silent) showToast("HD PNG kaydedildi (1080×1920)");
+        } catch (err) {
+          // Graceful fallback to direct link
           try {
-            const wp = await loadWallpaper();
-            sc.drawImage(wp, 0, 0, 1080, 1920);
+            triggerDownload("assets/v3/asligul_wallpaper_hd.png", "Asligul_HD_Wallpaper.png");
+            savedOnce = true;
+            if (!silent) showToast("HD PNG kaydedildi");
           } catch {
-            // Fallback to live layered composite scaled cleanly
-            sc.drawImage(imgs.mist, 0, 0, 1080, 1920);
-            sc.drawImage(imgs.bouquet, 0, 0, 1080, 1920);
-            sc.globalCompositeOperation = "lighter";
-            sc.drawImage(imgs.frontSilk, 0, 0, 1080, 1920);
-            sc.drawImage(imgs.sparklesA, 0, 0, 1080, 1920);
-            sc.drawImage(imgs.sparklesB, 0, 0, 1080, 1920);
-            sc.globalCompositeOperation = "source-over";
+            if (!silent) showToast("Kaydederken bir hata oluştu");
+          }
+        }
+      }
+
+      async function exportStoryVideo() {
+        try {
+          btnVideo.disabled = true;
+          showToast("Story videosu hazırlanıyor...");
+          const res = await fetch("assets/v3/asligul_story.mp4");
+          if (!res.ok) throw new Error("MP4 fetch failed");
+          const blob = await res.blob();
+          const url = URL.createObjectURL(blob);
+
+          // On mobile Safari/Android, Web Share API lets her post straight to Instagram/WhatsApp Story!
+          const file = new File([blob], "Asligul_Story.mp4", { type: "video/mp4" });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            try {
+              await navigator.share({
+                files: [file],
+                title: "Senin için, Aslıgül",
+              });
+              showToast("Story paylaşıma hazır");
+              URL.revokeObjectURL(url);
+              btnVideo.disabled = false;
+              return;
+            } catch (shareErr) {
+              if (shareErr && shareErr.name === "AbortError") {
+                URL.revokeObjectURL(url);
+                btnVideo.disabled = false;
+                return;
+              }
+            }
           }
 
-          sc.fillStyle = "rgba(246, 232, 238, 0.92)";
-          sc.font = "30px Consolas, Menlo, monospace";
-          sc.fillText("Sen uchun, nafis gullar", 56, 1920 - 88);
-          sc.fillStyle = "rgba(186, 158, 172, 0.78)";
-          sc.font = "22px Consolas, Menlo, monospace";
-          sc.fillText("bloom 100%   glow 100%   letters 63,754", 56, 1920 - 50);
-
-          const url = snap.toDataURL("image/png");
-          const a = document.createElement("a");
-          a.href = url;
-          a.download = "luminous_peonies_1080x1920.png";
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          savedOnce = true;
-          if (!silent) showToast("1080×1920 PNG saqlandi");
+          triggerDownload(url, "Asligul_Story.mp4");
+          setTimeout(() => URL.revokeObjectURL(url), 6000);
+          showToast("Story videosu kaydedildi (MP4)");
         } catch (err) {
-          if (!silent) showToast("Saqlashda xatolik yuz berdi");
+          showToast("Video indirilemedi, tekrar deneyin");
+        } finally {
+          btnVideo.disabled = false;
         }
       }
 
@@ -1122,12 +1153,13 @@
         updateMasterGain();
         if (soundEnabled) {
           playChime(touchNotes[0], 0.036, 2.2, 1100);
-          showToast("Ovoz yoqildi");
+          showToast("Ses açıldı");
         } else {
-          showToast("Ovoz o'chirildi");
+          showToast("Ses kapatıldı");
         }
       });
       btnSave.addEventListener("click", () => exportPNG(false));
+      btnVideo.addEventListener("click", exportStoryVideo);
       btnClose.addEventListener("click", () => {
         if (!savedOnce) exportPNG(true);
         paused = true;
@@ -1164,10 +1196,11 @@
         ...imgList.map(([k, s]) => loadImage(k, s)),
       ]).then(() => {
         buildDewSpots();
-        loaderText.textContent = "Sen uchun, nafis gullar";
+        loaderText.textContent = "Senin için, Aslıgül";
+        loaderSub.style.opacity = "1";
         btnStart.classList.add("ready");
       }).catch(() => {
-        loaderText.textContent = "Yuklashda xatolik. Sahifani yangilang.";
+        loaderText.textContent = "Yüklenirken bir hata oluştu. Sayfayı yenileyin.";
       });
     })();
   </script>

@@ -1,7 +1,7 @@
 {
-  "name": "Sen uchun, nafis gullar",
-  "short_name": "Nafis gullar",
-  "description": "Yorqin pion gullar — jonli animatsiya va mayin felt-piano kuyi.",
+  "name": "Senin için, Aslıgül",
+  "short_name": "Aslıgül",
+  "description": "Aslıgül için hazırlanmış zarif şakayıklar — canlı animasyon ve yumuşak felt-piano melodisi.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
