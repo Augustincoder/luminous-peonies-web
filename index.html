@@ -378,6 +378,7 @@
           soundLabel: "Ovozni yoqish yoki o'chirish",
           soundTitle: "Ovoz",
           saveLabel: "HD PNG saqlash",
+          videoLabel: "Story video yuklab olish",
           closeLabel: "Yopish va saqlash",
           closeTitle: "Yopish",
           closedTitle: "Sen uchun, nafis gullar",
@@ -392,7 +393,13 @@
           loadError: "Yuklashda xatolik. Sahifani yangilang.",
           pngUrl: "assets/v3/uz_wallpaper_hd.png",
           pngFile: "luminous_peonies_1080x1920.png",
-          showVideo: false,
+          videoUrl: "assets/v3/uz_story.mp4",
+          videoFile: "luminous_peonies_story.mp4",
+          videoLoading: "Story video tayyorlanmoqda...",
+          videoReady: "Story ulashishga tayyor",
+          videoSaved: "Story video saqlandi (MP4)",
+          videoError: "Video yuklab olinmadi, qayta urinib ko'ring",
+          showVideo: true,
         },
         tr: {
           htmlLang: "tr",
@@ -406,6 +413,7 @@
           soundLabel: "Sesi aç veya kapat",
           soundTitle: "Ses",
           saveLabel: "Yüksek kaliteli PNG indir",
+          videoLabel: "Story videosu indir",
           closeLabel: "Kapat ve kaydet",
           closeTitle: "Kapat",
           closedTitle: "Senin için, Aslıgül",
@@ -455,6 +463,7 @@
         btnSound.setAttribute("aria-label", locale.soundLabel);
         btnSound.title = locale.soundTitle;
         btnSave.setAttribute("aria-label", locale.saveLabel);
+        btnVideo.setAttribute("aria-label", locale.videoLabel);
         btnVideo.style.display = locale.showVideo ? "inline-flex" : "none";
         btnClose.setAttribute("aria-label", locale.closeLabel);
         btnClose.title = locale.closeTitle;
